@@ -4,6 +4,22 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-26
+
+A filter over `pcc explain`, contributed from outside. No change to the
+language, the certificate format or the trusted base.
+
+- **`pcc explain --claim ID` shows one claim at a time**: the listing keeps its
+  usual format, and its header counts only the claim shown, so on a program with
+  a loop you can read the one obligation that failed instead of scrolling past
+  every other. The flag works with `--json` too, where it prints a one-element
+  list. An unknown ID prints the ids that do exist and exits 1, so a script can
+  tell a typo from a claim that is missing. Without the flag nothing changes.
+  Contributed by [@senarais](https://github.com/senarais) in
+  [#14](https://github.com/simomistralii/pcc-lab/pull/14) against issue #2: four
+  regression tests that fail on 0.4.0 with "unrecognized arguments: --claim" and
+  pass here, and the flag is documented in `docs/walkthrough.md`.
+
 ## [0.4.0] - 2026-12-26
 
 A machine-readable result for `pcc run`, contributed from outside. No change to
