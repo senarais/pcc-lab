@@ -63,6 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_explain = sub.add_parser("explain", help="list every claim the verifier would make")
     p_explain.add_argument("file")
     p_explain.add_argument("--json", action="store_true")
+    p_explain.add_argument("--claim", metavar="ID", help="show only this claim")
     p_explain.set_defaults(func=cmd_explain)
 
     return parser
@@ -252,6 +253,13 @@ def cmd_explain(args: argparse.Namespace) -> int:
         return _cannot_read(args.file, exc)
     except PCCError as exc:
         return _fail(exc.render())
+    if args.claim is not None:
+        selected = [claim for claim in claims if claim.id == args.claim]
+        if not selected:
+            ids = ", ".join(claim.id for claim in claims)
+            print(f"unknown claim {args.claim!r}; available ids: {ids}", file=sys.stderr)
+            return EXIT_FAILED
+        claims = selected
     if args.json:
         print(
             json.dumps(

@@ -59,7 +59,9 @@ $ pcc explain examples/walkthrough.pcc
 ```
 
 (The output above is trimmed: each claim also lists every premise it may use.
-`pcc explain --json` prints them all.)
+`pcc explain --json` prints them all. Use `--claim main#1` to view just that
+claim, in either text or JSON output. An unknown ID lists the available IDs
+and exits with status 1.)
 
 Read the variable names as versions. `n@0` is the parameter as it arrived.
 `i@0` is `i` after `var i: int = 0`. `i@1` is `i` at the head of the loop, and
