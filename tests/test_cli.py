@@ -213,3 +213,34 @@ def test_unknown_command_is_a_usage_error():
     with pytest.raises(SystemExit) as exc:
         main(["nonsense"])
     assert exc.value.code == 2
+
+
+def test_explain_claim_filters_text(capsys):
+    path = str(EXAMPLES / "sum.pcc")
+    assert main(["explain", path, "--claim", "main#5"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("1 claim(s)\n")
+    assert "main#5" in out
+    assert "main#4" not in out
+
+
+def test_explain_claim_filters_json(capsys):
+    path = str(EXAMPLES / "sum.pcc")
+    assert main(["explain", path, "--json"]) == 0
+    expected = [claim for claim in json.loads(capsys.readouterr().out) if claim["id"] == "main#5"]
+    assert len(expected) == 1
+    assert main(["explain", path, "--claim", "main#5", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+@pytest.mark.parametrize("json_flag", [[], ["--json"]])
+def test_explain_claim_missing_lists_ids(capsys, json_flag):
+    path = str(EXAMPLES / "sum.pcc")
+    assert main(["explain", path, "--json"]) == 0
+    ids = [claim["id"] for claim in json.loads(capsys.readouterr().out)]
+    assert main(["explain", path, "--claim", "nope", *json_flag]) == 1
+    result = capsys.readouterr()
+    assert not result.out
+    assert "nope" in result.err
+    for claim_id in ids:
+        assert claim_id in result.err
