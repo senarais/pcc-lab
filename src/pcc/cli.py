@@ -99,6 +99,17 @@ def _write(path: Path, payload: str) -> str | None:
     return None
 
 
+def _print_source_frame(lines: list[str], line_number: int) -> None:
+    """Point at a failed claim's line; the verifier records lines, not columns."""
+    if not 1 <= line_number <= len(lines):
+        return
+    line = lines[line_number - 1].expandtabs(4)[:100]
+    # Mark the first visible source character, not an invented token position.
+    column = min(len(line) - len(line.lstrip()), 99)
+    print(f"    {line}")
+    print("    " + " " * column + "^")
+
+
 def cmd_verify(args: argparse.Namespace) -> int:
     start = time.perf_counter()
     try:
@@ -129,8 +140,14 @@ def cmd_verify(args: argparse.Namespace) -> int:
                 f"verification failed: {len(result.failures)} of {len(result.claims)} "
                 "claim(s) could not be proven"
             )
+            try:
+                source_lines = Path(args.file).read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                # The file may have disappeared after verification. Keep the result.
+                source_lines = []
             for failure in result.failures:
                 print(f"  {failure.render()}")
+                _print_source_frame(source_lines, failure.line)
         return EXIT_FAILED
     assert result.certificate is not None
     output = Path(args.output) if args.output else Path(str(args.file) + ".cert.json")

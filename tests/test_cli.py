@@ -5,7 +5,7 @@ import json
 import pytest
 from conftest import EXAMPLES, INVALID
 
-from pcc.cli import main
+from pcc.cli import _print_source_frame, main
 
 
 def test_version(capsys):
@@ -40,6 +40,44 @@ def test_verify_failure_exit_code(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "verification failed" in out
     assert "bounds" in out
+
+
+@pytest.mark.parametrize("indent", ["  ", "\t"])
+def test_verify_failed_claim_shows_source_frame(tmp_path, capsys, indent):
+    source = tmp_path / "bad.pcc"
+    failing_line = indent + "return 1 / 0;"
+    source.write_text("fn main() -> int {\n\n\n" + failing_line + "\n}\n")
+    assert main(["verify", str(source)]) == 1
+    text = capsys.readouterr().out.splitlines()
+    assert text[0].startswith("verification failed:")
+    failure = next(i for i, line in enumerate(text) if "line 4:" in line)
+    code, caret = text[failure + 1:failure + 3]
+    assert code == "    " + failing_line.expandtabs(4)
+    assert caret.index("^") == len(code) - len(code.lstrip())
+    assert caret.strip() == "^"
+    assert not (tmp_path / "bad.pcc.cert.json").exists()
+
+
+def test_verify_failed_claim_frame_caps_source_and_preserves_json(tmp_path, capsys):
+    source = tmp_path / "long.pcc"
+    failing_line = "  return 1 / 0; // " + "x" * 150
+    source.write_text("fn main() -> int {\n\n\n" + failing_line + "\n}\n")
+    assert main(["verify", str(source)]) == 1
+    text = capsys.readouterr().out.splitlines()
+    failure = next(i for i, line in enumerate(text) if "line 4:" in line)
+    assert text[failure + 1] == "    " + failing_line[:100]
+    assert text[failure + 2] == "      ^"
+    assert main(["verify", str(source), "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["ok"] is False
+    assert report["failures"][0]["line"] == 4
+    assert set(report["failures"][0]) == {"id", "kind", "line", "detail", "reason"}
+
+
+@pytest.mark.parametrize("line_number", [0, 2])
+def test_source_frame_ignores_out_of_range_line(capsys, line_number):
+    _print_source_frame(["return 1;"], line_number)
+    assert capsys.readouterr().out == ""
 
 
 def test_verify_missing_file_exit_code(capsys):
