@@ -4,6 +4,23 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-27
+
+A code frame under every failed claim, contributed from outside. No change to
+the language, the certificate format or the trusted base.
+
+- **`pcc verify` shows the failing line**: after the summary and the failure
+  line, it prints the offending source line and a caret under it, so a rejected
+  program says which line it rejected and shows you that line. Claims carry line
+  numbers but no column, so the caret marks the first visible character of the
+  line rather than a token position the verifier does not have; tabs expand to
+  four spaces, the line is capped at 100 characters so it cannot wrap, and a
+  line number past the end of the source prints nothing extra. `--json` is
+  unchanged, and so are the exit codes. Contributed by
+  [@senarais](https://github.com/senarais) in
+  [#15](https://github.com/simomistralii/pcc-lab/pull/15) against issue #1: three
+  regressions that fail on 0.5.0 and pass here.
+
 ## [0.5.0] - 2026-12-26
 
 A filter over `pcc explain`, contributed from outside. No change to the
